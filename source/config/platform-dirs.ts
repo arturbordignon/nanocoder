@@ -1,5 +1,5 @@
 import {homedir} from 'node:os';
-import {join} from 'node:path';
+import {isAbsolute, join, resolve} from 'node:path';
 
 /**
  * Where Nanocoder keeps its files on each platform. Pure path resolution
@@ -9,24 +9,39 @@ import {join} from 'node:path';
  * Every directory has an explicit NANOCODER_* override, checked first.
  */
 
+// A relative override is read against the directory Nanocoder started in,
+// not the current one: the daemon changes into the project it serves.
+const launchDir = process.cwd();
+
+/** An environment variable, or undefined when it is unset or empty. */
+function env(name: string): string | undefined {
+	return process.env[name] || undefined;
+}
+
+/** A NANOCODER_* override, made absolute if it was given as a relative path. */
+function override(name: string): string | undefined {
+	const dir = env(name);
+	return dir && !isAbsolute(dir) ? resolve(launchDir, dir) : dir;
+}
+
 /** Sessions, stats, artifacts. */
 export function getAppDataPath(): string {
-	// Allow explicit override via environment variable
-	if (process.env.NANOCODER_DATA_DIR) {
-		return process.env.NANOCODER_DATA_DIR;
+	const dataDir = override('NANOCODER_DATA_DIR');
+	if (dataDir) {
+		return dataDir;
 	}
 
 	// Check XDG_DATA_HOME first (works cross-platform for testing)
-	if (process.env.XDG_DATA_HOME) {
-		return join(process.env.XDG_DATA_HOME, 'nanocoder');
+	const xdgData = env('XDG_DATA_HOME');
+	if (xdgData) {
+		return join(xdgData, 'nanocoder');
 	}
 
 	// Platform-specific app data directories
 	let baseAppDataPath: string;
 	switch (process.platform) {
 		case 'win32': {
-			baseAppDataPath =
-				process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming');
+			baseAppDataPath = env('APPDATA') ?? join(homedir(), 'AppData', 'Roaming');
 			break;
 		}
 		case 'darwin': {
@@ -42,24 +57,22 @@ export function getAppDataPath(): string {
 
 /** agents.config.json, preferences, personal commands/agents/tools. */
 export function getConfigPath(): string {
-	// Allow explicit override via environment variable
-	if (process.env.NANOCODER_CONFIG_DIR) {
-		return process.env.NANOCODER_CONFIG_DIR;
+	const configDir = override('NANOCODER_CONFIG_DIR');
+	if (configDir) {
+		return configDir;
 	}
 
 	// Platform-specific defaults
 	let baseConfigPath: string;
 	switch (process.platform) {
 		case 'win32':
-			baseConfigPath =
-				process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming');
+			baseConfigPath = env('APPDATA') ?? join(homedir(), 'AppData', 'Roaming');
 			break;
 		case 'darwin':
 			baseConfigPath = join(homedir(), 'Library', 'Preferences');
 			break;
 		default:
-			baseConfigPath =
-				process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config');
+			baseConfigPath = env('XDG_CONFIG_HOME') ?? join(homedir(), '.config');
 	}
 	return join(baseConfigPath, 'nanocoder');
 }
@@ -71,8 +84,9 @@ export function getConfigPath(): string {
  * - Windows: %LOCALAPPDATA%/nanocoder/logs
  */
 export function getLogPath(): string {
-	if (process.env.NANOCODER_LOG_DIR) {
-		return process.env.NANOCODER_LOG_DIR;
+	const logDir = override('NANOCODER_LOG_DIR');
+	if (logDir) {
+		return logDir;
 	}
 
 	switch (process.platform) {

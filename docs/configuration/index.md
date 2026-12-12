@@ -147,6 +147,8 @@ These are covered in detail on the [Logging](logging.md) page.
 | `NANOCODER_LOG_DISABLE_FILE` | Disable file logging (`true` to disable; overrides `NANOCODER_LOG_LEVEL`) |
 | `NANOCODER_LOG_DIR` | Override log directory |
 
+A relative path in `NANOCODER_CONFIG_DIR`, `NANOCODER_DATA_DIR` or `NANOCODER_LOG_DIR` is resolved against the directory Nanocoder was started in. An empty value, in these or in `APPDATA` and the `XDG_*` directories, counts as unset.
+
 ### Environment Variable Substitution
 
 You can reference environment variables in your configuration files using substitution syntax:

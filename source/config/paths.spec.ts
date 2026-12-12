@@ -246,6 +246,94 @@ test.serial(
 	},
 );
 
+// Empty and relative environment values (#2692)
+
+test.serial(
+	'getAppDataPath and getConfigPath treat an empty APPDATA as unset',
+	t => {
+		const env = {
+			NANOCODER_CONFIG_DIR: undefined,
+			APPDATA: '',
+			HOME: path.join('C:', 'Users', 'test'),
+		};
+		const roaming = path.join('C:', 'Users', 'test', 'AppData', 'Roaming');
+		testPathGetter(
+			t,
+			'win32',
+			env,
+			getAppDataPath,
+			path.join(roaming, 'nanocoder'),
+		);
+		testPathGetter(
+			t,
+			'win32',
+			env,
+			getConfigPath,
+			path.join(roaming, 'nanocoder'),
+		);
+	},
+);
+
+test.serial(
+	'getConfigPath linux treats an empty XDG_CONFIG_HOME as unset',
+	t => {
+		testPathGetter(
+			t,
+			'linux',
+			{
+				NANOCODER_CONFIG_DIR: undefined,
+				XDG_CONFIG_HOME: '',
+				HOME: '/home/test',
+			},
+			getConfigPath,
+			path.join('/home/test', '.config', 'nanocoder'),
+		);
+	},
+);
+
+test.serial(
+	'getAppDataPath linux treats an empty XDG_DATA_HOME as unset',
+	t => {
+		testPathGetter(
+			t,
+			'linux',
+			{XDG_DATA_HOME: '', HOME: '/home/test'},
+			getAppDataPath,
+			path.join('/home/test', '.local', 'share', 'nanocoder'),
+		);
+	},
+);
+
+test.serial('an empty NANOCODER_CONFIG_DIR falls back to the default', t => {
+	testPathGetter(
+		t,
+		'linux',
+		{NANOCODER_CONFIG_DIR: '', XDG_CONFIG_HOME: '/xdg-config'},
+		getConfigPath,
+		path.join('/xdg-config', 'nanocoder'),
+	);
+});
+
+test.serial(
+	'a relative override is resolved against the launch directory',
+	t => {
+		testPathGetter(
+			t,
+			'linux',
+			{NANOCODER_CONFIG_DIR: path.join('rel', 'cfg')},
+			getConfigPath,
+			path.resolve('rel', 'cfg'),
+		);
+		testPathGetter(
+			t,
+			'linux',
+			{NANOCODER_DATA_DIR: path.join('rel', 'data')},
+			getAppDataPath,
+			path.resolve('rel', 'data'),
+		);
+	},
+);
+
 test.serial(
 	'getClosestConfigFile creates a new config file owner-only',
 	t => {

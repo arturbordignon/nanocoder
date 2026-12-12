@@ -57,6 +57,16 @@ test.serial('getLogPath honours NANOCODER_LOG_DIR on every platform', t => {
 	}
 });
 
+test.serial('getLogPath resolves a relative NANOCODER_LOG_DIR', t => {
+	withEnvironment(
+		'linux',
+		{NANOCODER_LOG_DIR: path.join('rel', 'logs')},
+		() => {
+			t.is(getLogPath(), path.resolve('rel', 'logs'));
+		},
+	);
+});
+
 test.serial('getLogPath keeps its per-platform defaults', t => {
 	withEnvironment('darwin', {}, () => {
 		t.is(getLogPath(), path.join(home, 'Library', 'Logs', 'nanocoder'));
