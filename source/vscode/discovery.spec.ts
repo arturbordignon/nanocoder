@@ -1,7 +1,7 @@
 import test from 'ava';
 import {existsSync} from 'node:fs';
 import {mkdtempSync, rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {homedir, tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WebSocket} from 'ws';
 import {
@@ -89,6 +89,38 @@ test('getDefaultConfigDir honors NANOCODER_CONFIG_DIR override', t => {
 		else process.env.NANOCODER_CONFIG_DIR = previous;
 	}
 });
+
+test(
+	'getDefaultConfigDir treats an empty APPDATA or XDG_CONFIG_HOME as unset',
+	t => {
+		const platform = process.platform;
+		const saved = {
+			NANOCODER_CONFIG_DIR: process.env.NANOCODER_CONFIG_DIR,
+			APPDATA: process.env.APPDATA,
+			XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
+		};
+		const setPlatform = (value: NodeJS.Platform) =>
+			Object.defineProperty(process, 'platform', {value, configurable: true});
+		try {
+			delete process.env.NANOCODER_CONFIG_DIR;
+			process.env.APPDATA = '';
+			process.env.XDG_CONFIG_HOME = '';
+			setPlatform('linux');
+			t.is(getDefaultConfigDir(), join(homedir(), '.config', 'nanocoder'));
+			setPlatform('win32');
+			t.is(
+				getDefaultConfigDir(),
+				join(homedir(), 'AppData', 'Roaming', 'nanocoder'),
+			);
+		} finally {
+			setPlatform(platform);
+			for (const [key, value] of Object.entries(saved)) {
+				if (value === undefined) delete process.env[key];
+				else process.env[key] = value;
+			}
+		}
+	},
+);
 
 test('getDefaultConfigDir returns a path ending in "nanocoder"', t => {
 	const dir = getDefaultConfigDir();

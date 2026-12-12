@@ -94,13 +94,13 @@ export function getDefaultConfigDir(): string {
 	let base: string;
 	switch (process.platform) {
 		case 'win32':
-			base = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming');
+			base = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming');
 			break;
 		case 'darwin':
 			base = join(homedir(), 'Library', 'Preferences');
 			break;
 		default:
-			base = process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config');
+			base = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
 	}
 	return join(base, 'nanocoder');
 }
